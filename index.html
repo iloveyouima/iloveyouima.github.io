@@ -700,7 +700,7 @@ footer p{
   </div>
 </div>
 
-<audio id="bg-audio" src="itsyou.mp3" loop></audio>
+<audio id="bg-audio" src="hannahmontana.mp3"></audio>
 
 <button id="music-toggle" class="music-toggle" aria-label="Play/pause musik">
   <span class="bars"><span></span><span></span><span></span></span>
@@ -777,8 +777,17 @@ footer p{
   </div>
 
   <ul class="tracklist" id="tracklist">
-    <li class="track playing" data-src="itsyou.mp3">
+    <li class="track playing" data-src="hannahmontana.mp3">
       <span class="track-num">1</span>
+      <span class="track-dot"></span>
+      <span class="track-info">
+        <div class="track-title">Hannah Montana</div>
+        <div class="track-artist">Rex Orange County</div>
+      </span>
+      <span class="track-bars"><span></span><span></span><span></span></span>
+    </li>
+    <li class="track" data-src="itsyou.mp3">
+      <span class="track-num">2</span>
       <span class="track-dot"></span>
       <span class="track-info">
         <div class="track-title">It's You</div>
@@ -787,7 +796,7 @@ footer p{
       <span class="track-bars"><span></span><span></span><span></span></span>
     </li>
     <li class="track" data-src="perfect.mp3">
-      <span class="track-num">2</span>
+      <span class="track-num">3</span>
       <span class="track-dot"></span>
       <span class="track-info">
         <div class="track-title">Perfect</div>
@@ -796,7 +805,7 @@ footer p{
       <span class="track-bars"><span></span><span></span><span></span></span>
     </li>
     <li class="track" data-src="ifihadagun.mp3">
-      <span class="track-num">3</span>
+      <span class="track-num">4</span>
       <span class="track-dot"></span>
       <span class="track-info">
         <div class="track-title">If I Had A Gun</div>
@@ -805,11 +814,20 @@ footer p{
       <span class="track-bars"><span></span><span></span><span></span></span>
     </li>
     <li class="track" data-src="rearrangemyworld.mp3">
-      <span class="track-num">4</span>
+      <span class="track-num">5</span>
       <span class="track-dot"></span>
       <span class="track-info">
         <div class="track-title">Rearrange My World</div>
         <div class="track-artist">Rex Orange County & Daniel Caesar</div>
+      </span>
+      <span class="track-bars"><span></span><span></span><span></span></span>
+    </li>
+    <li class="track" data-src="thenightwemet.mp3">
+      <span class="track-num">6</span>
+      <span class="track-dot"></span>
+      <span class="track-info">
+        <div class="track-title">The Night We Met</div>
+        <div class="track-artist">Lord Huron</div>
       </span>
       <span class="track-bars"><span></span><span></span><span></span></span>
     </li>
@@ -962,16 +980,35 @@ footer p{
     }
   });
 
-  // tap judul lagu buat ganti file yang diputar
-  document.querySelectorAll('.track').forEach(track=>{
-    track.addEventListener('click', ()=>{
-      document.querySelectorAll('.track').forEach(t=>t.classList.remove('playing'));
-      track.classList.add('playing');
-      const newSrc = track.getAttribute('data-src');
-      audio.src = newSrc;
-      audio.play().catch((err)=>{ console.warn('Audio gagal main:', err); });
-      toggleBtn.classList.remove('paused');
-    });
+  // playlist: lagu jalan berurutan 1 → 2 → 3 → 4, abis lagu terakhir balik lagi ke lagu 1.
+  // tap judul lagu buat langsung loncat ke lagu itu.
+  const tracks = Array.from(document.querySelectorAll('.track'));
+  let currentTrack = 0;
+  let failedInARow = 0;
+
+  function playTrack(i){
+    currentTrack = (i + tracks.length) % tracks.length;
+    tracks.forEach(t=>t.classList.remove('playing'));
+    tracks[currentTrack].classList.add('playing');
+    audio.src = tracks[currentTrack].getAttribute('data-src');
+    audio.play().catch((err)=>{ console.warn('Audio gagal main:', err); });
+    toggleBtn.classList.remove('paused');
+  }
+
+  tracks.forEach((track, i)=>{
+    track.addEventListener('click', ()=> playTrack(i));
+  });
+
+  // lagu selesai → lanjut ke lagu berikutnya
+  audio.addEventListener('ended', ()=> playTrack(currentTrack + 1));
+  audio.addEventListener('playing', ()=>{ failedInARow = 0; });
+
+  // kalau satu file lagu gagal dimuat, loncat ke lagu berikutnya (biar playlist nggak macet)
+  audio.addEventListener('error', ()=>{
+    if(audio.paused && toggleBtn.classList.contains('show') && failedInARow < tracks.length - 1){
+      failedInARow++;
+      playTrack(currentTrack + 1);
+    }
   });
 
   // video: musik berhenti waktu video diputar, lanjut lagi waktu video selesai/di-pause.
